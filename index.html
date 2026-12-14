@@ -831,6 +831,75 @@
 
     .demo-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
+    .my-save-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+    }
+    .my-save-bar.open { display: flex; }
+    .my-save-bar input[type="text"] {
+      flex: 1 1 160px;
+      min-width: 140px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid #6ee7b7;
+      background: #fff;
+      color: var(--text);
+    }
+    .my-library-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .my-library-empty {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+      border: 1px dashed var(--border-strong);
+      border-radius: 9px;
+      padding: 8px 10px;
+      width: 100%;
+    }
+    .my-song-chip {
+      display: inline-flex;
+      align-items: stretch;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid #86efac;
+      background: #f0fdf4;
+    }
+    .my-song-chip.active {
+      border-color: #059669;
+      box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.22);
+    }
+    .my-song-load {
+      border: none;
+      background: transparent;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .my-song-load:hover { background: #dcfce7; }
+    .my-song-del {
+      border: none;
+      border-left: 1px solid #bbf7d0;
+      background: transparent;
+      color: #9f1239;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 8px;
+      cursor: pointer;
+    }
+    .my-song-del:hover { background: #ffe4e6; }
+
     .toggle-row {
       display: flex;
       align-items: center;
@@ -1787,12 +1856,30 @@
 
       <div class="drop-zone" id="dropZone">
         <div class="drop-zone-main" id="fileNameDisplay">📂 MIDIファイル (.mid) を選択 または ここにドロップ</div>
-        <div class="drop-zone-sub">「チェリー」などお好きな曲のMIDIを読み込めます（完全ローカル処理）</div>
+        <div class="drop-zone-sub">お好きな曲のMIDIを読み込めます（下の「⭐ マイ曲に保存」でビルド不要＆次回1タップ起動！）</div>
         <input type="file" id="fileInput" accept=".mid,.midi" style="display:none;" />
       </div>
 
+      <div class="my-save-bar" id="mySongSaveBar">
+        <input type="text" id="mySongTitleInput" placeholder="マイ曲の表示名（例：チェリー）" maxlength="80" />
+        <button type="button" class="btn btn-primary btn-sm" id="saveMySongBtn">⭐ マイ曲に保存</button>
+      </div>
+
       <div class="field">
-        <label>🎹 すぐ試せる内蔵練習曲</label>
+        <label>
+          <span>⭐ マイ曲ライブラリ（端末保存・ビルド不要）</span>
+          <span id="myLibraryCount">0曲</span>
+        </label>
+        <div class="my-library-list" id="myLibraryList">
+          <div class="my-library-empty">上の枠から .mid を選んで「⭐ マイ曲に保存」すると、トラック・移調・速度設定ごと保存され、次回から1タップで開けます。</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>
+          <span>🎹 すぐ試せる内蔵練習曲</span>
+          <span id="catalogHint" style="font-weight:600; color:var(--text-muted);"></span>
+        </label>
         <div class="demo-row" id="demoBtns">
           <button class="btn btn-amber btn-sm" data-demo="onesummersday">🐉 あの夏へ（千と千尋）</button>
           <button class="btn btn-amber btn-sm" data-demo="alwayswithme">🎐 いつも何度でも（千と千尋）</button>
@@ -2445,7 +2532,9 @@
     nextMelodyScheduleIdx: 0, nextBackingScheduleIdx: 0,
     schedulerTimer: null, previewStopTimer: null, isPreviewing: false,
     tunerActive: false, tunerCtx: null, tunerStream: null,
-    tunerAnalyser: null, tunerBuf: null, lastWaitAdvanceMs: 0
+    tunerAnalyser: null, tunerBuf: null, lastWaitAdvanceMs: 0,
+    currentRawMidiBytes: null, currentRawMidiFileName: '',
+    activeSavedSongId: null, catalogMap: new Map()
   };
 
   const els = {
@@ -2514,6 +2603,12 @@
     dropZone: document.getElementById('dropZone'),
     fileInput: document.getElementById('fileInput'),
     fileNameDisplay: document.getElementById('fileNameDisplay'),
+    mySongSaveBar: document.getElementById('mySongSaveBar'),
+    mySongTitleInput: document.getElementById('mySongTitleInput'),
+    saveMySongBtn: document.getElementById('saveMySongBtn'),
+    myLibraryList: document.getElementById('myLibraryList'),
+    myLibraryCount: document.getElementById('myLibraryCount'),
+    catalogHint: document.getElementById('catalogHint'),
     loadedSongTag: document.getElementById('loadedSongTag'),
     demoBtns: document.getElementById('demoBtns'),
     trackSelect: document.getElementById('trackSelect'),
@@ -3995,14 +4090,221 @@
     if (e.dataTransfer.files[0]) readUploadedMidi(e.dataTransfer.files[0]);
   });
 
+  // --- My Song Library (IndexedDB: local device persistence, zero build needed) ---
+  const MySongDB = (() => {
+    const DB_NAME = 'kalimba41_library_v1';
+    const STORE = 'songs';
+    let dbPromise = null;
+
+    function open() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('このブラウザは端末内保存（IndexedDB）に対応していません。'));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE)) {
+            db.createObjectStore(STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('DBオープン失敗'));
+      });
+      return dbPromise;
+    }
+
+    async function run(mode, fn) {
+      const db = await open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, mode);
+        const store = tx.objectStore(STORE);
+        const req = fn(store);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('DB操作失敗'));
+      });
+    }
+
+    return {
+      getAll: () => run('readonly', (s) => s.getAll()),
+      get: (id) => run('readonly', (s) => s.get(id)),
+      put: (rec) => run('readwrite', (s) => s.put(rec)),
+      remove: (id) => run('readwrite', (s) => s.delete(id))
+    };
+  })();
+
+  function stripMidiExt(name) {
+    return String(name || '').replace(/\.(mid|midi)$/i, '').trim() || 'マイ曲';
+  }
+
+  function showSaveBar(defaultTitle, isExisting) {
+    els.mySongTitleInput.value = defaultTitle || '';
+    els.saveMySongBtn.textContent = isExisting ? '💾 設定を上書き保存' : '⭐ マイ曲に保存';
+    els.mySongSaveBar.classList.add('open');
+  }
+
+  function hideSaveBar() {
+    state.currentRawMidiBytes = null;
+    state.currentRawMidiFileName = '';
+    state.activeSavedSongId = null;
+    els.mySongSaveBar.classList.remove('open');
+    els.myLibraryList.querySelectorAll('.my-song-chip').forEach(el => el.classList.remove('active'));
+  }
+
+  async function renderMyLibrary() {
+    try {
+      const items = await MySongDB.getAll();
+      items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      els.myLibraryCount.textContent = `${items.length}曲`;
+      els.myLibraryList.innerHTML = '';
+
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'my-library-empty';
+        empty.textContent = '上の枠から .mid を選んで「⭐ マイ曲に保存」すると、トラック・移調・速度設定ごと保存され、次回から1タップで開けます。';
+        els.myLibraryList.appendChild(empty);
+        return;
+      }
+
+      items.forEach((item) => {
+        const chip = document.createElement('div');
+        chip.className = 'my-song-chip' + (state.activeSavedSongId === item.id ? ' active' : '');
+
+        const loadBtn = document.createElement('button');
+        loadBtn.type = 'button';
+        loadBtn.className = 'my-song-load';
+        loadBtn.dataset.savedId = item.id;
+        loadBtn.textContent = `⭐ ${item.title}`;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'my-song-del';
+        delBtn.dataset.deleteId = item.id;
+        delBtn.title = `「${item.title}」を削除`;
+        delBtn.setAttribute('aria-label', `${item.title}を削除`);
+        delBtn.textContent = '×';
+
+        chip.appendChild(loadBtn);
+        chip.appendChild(delBtn);
+        els.myLibraryList.appendChild(chip);
+      });
+    } catch (err) {
+      els.myLibraryCount.textContent = '利用不可';
+    }
+  }
+
+  async function loadSavedSongById(id) {
+    try {
+      const item = await MySongDB.get(id);
+      if (!item || !item.bytes) {
+        els.statusBar.textContent = '⚠ 保存済みデータが見つかりませんでした。';
+        return;
+      }
+      const rawBuf = item.bytes instanceof ArrayBuffer ? item.bytes.slice(0) : new Uint8Array(item.bytes).buffer;
+      const parsed = parseMidiArrayBuffer(rawBuf);
+      state.currentRawMidiBytes = rawBuf.slice(0);
+      state.currentRawMidiFileName = item.fileName || `${item.title}.mid`;
+      state.activeSavedSongId = item.id;
+      els.fileNameDisplay.textContent = `⭐ ${item.title}`;
+
+      const prefTrack = Number.isInteger(item.selectedTrackIdx) ? item.selectedTrackIdx : null;
+      loadMidiObject(parsed, `⭐ ${item.title}`, prefTrack, false);
+
+      if (Number.isInteger(item.octaveShift)) {
+        state.octaveShift = item.octaveShift;
+        els.octaveShiftSelect.value = String(item.octaveShift);
+      }
+      if (Number.isInteger(item.transpose)) {
+        state.transpose = item.transpose;
+        els.transposeSelect.value = String(item.transpose);
+      }
+      if (item.thinning) {
+        state.thinning = item.thinning;
+        els.thinningSelect.value = item.thinning;
+      }
+      rebuildTrackNotes();
+
+      if (Number.isFinite(item.speedPercent)) {
+        state.speedPercent = item.speedPercent;
+        updateBpmReadout();
+      }
+      showSaveBar(item.title, true);
+      await renderMyLibrary();
+      els.statusBar.textContent = `⭐ マイ曲「${item.title}」を読み込みました（保存時のトラック・移調・速度を復元済）。`;
+    } catch (err) {
+      els.statusBar.textContent = `⚠ マイ曲の読み込みエラー: ${err.message}`;
+    }
+  }
+
+  els.saveMySongBtn.addEventListener('click', async () => {
+    if (!state.currentRawMidiBytes) {
+      els.statusBar.textContent = '⚠ 先に「📂 MIDIファイル (.mid) を選択」から曲を読み込んでください。';
+      return;
+    }
+    const title = els.mySongTitleInput.value.trim() || stripMidiExt(state.currentRawMidiFileName);
+    const id = state.activeSavedSongId || `my-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const isUpdate = Boolean(state.activeSavedSongId);
+    try {
+      await MySongDB.put({
+        id,
+        title,
+        fileName: state.currentRawMidiFileName || `${title}.mid`,
+        bytes: state.currentRawMidiBytes.slice(0),
+        selectedTrackIdx: state.selectedTrackIdx,
+        octaveShift: state.octaveShift,
+        transpose: state.transpose,
+        thinning: state.thinning,
+        speedPercent: state.speedPercent,
+        updatedAt: Date.now()
+      });
+      state.activeSavedSongId = id;
+      els.loadedSongTag.textContent = `⭐ ${title}`;
+      els.fileNameDisplay.textContent = `⭐ ${title}`;
+      showSaveBar(title, true);
+      await renderMyLibrary();
+      els.statusBar.textContent = isUpdate
+        ? `💾 マイ曲「${title}」の設定を上書き保存しました！`
+        : `⭐ 「${title}」をこの端末のマイ曲ライブラリに保存しました！次回から1タップで開けます。`;
+    } catch (err) {
+      els.statusBar.textContent = `⚠ マイ曲の保存に失敗しました: ${err.message}`;
+    }
+  });
+
+  els.myLibraryList.addEventListener('click', async (e) => {
+    const delBtn = e.target.closest('button[data-delete-id]');
+    if (delBtn) {
+      const id = delBtn.dataset.deleteId;
+      const item = await MySongDB.get(id).catch(() => null);
+      const name = item ? item.title : 'この曲';
+      if (!window.confirm(`マイ曲ライブラリから「${name}」を削除しますか？`)) return;
+      await MySongDB.remove(id);
+      if (state.activeSavedSongId === id) hideSaveBar();
+      await renderMyLibrary();
+      els.statusBar.textContent = `🗑 マイ曲「${name}」を削除しました。`;
+      return;
+    }
+    const loadBtn = e.target.closest('button[data-saved-id]');
+    if (loadBtn) {
+      loadSavedSongById(loadBtn.dataset.savedId);
+    }
+  });
+
   function readUploadedMidi(file) {
     const reader = new FileReader();
     reader.onload = (evt) => {
       try {
-        const parsed = parseMidiArrayBuffer(evt.target.result);
+        const rawBuf = evt.target.result;
+        const parsed = parseMidiArrayBuffer(rawBuf);
+        state.currentRawMidiBytes = rawBuf.slice(0);
+        state.currentRawMidiFileName = file.name;
+        state.activeSavedSongId = null;
         els.fileNameDisplay.textContent = `🎵 ${file.name}`;
         loadMidiObject(parsed, file.name);
-        els.statusBar.textContent = `✅ 「${file.name}」を読み込みました！主旋律トラックを自動選択済みです。`;
+        showSaveBar(stripMidiExt(file.name), false);
+        els.myLibraryList.querySelectorAll('.my-song-chip').forEach(el => el.classList.remove('active'));
+        els.statusBar.textContent = `✅ 「${file.name}」を読み込みました！「⭐ マイ曲に保存」を押すと次回から1タップで開けます。`;
       } catch (err) {
         els.statusBar.textContent = `⚠ MIDI読み込みエラー: ${err.message}`;
       }
@@ -4042,6 +4344,7 @@
   async function loadEmbeddedMidi(presetKey) {
     const preset = EMBEDDED_MIDI_PRESETS[presetKey];
     if (!preset) return;
+    hideSaveBar();
     try {
       if (typeof DecompressionStream === 'undefined') {
         throw new Error('ブラウザが内蔵MIDIの解凍に対応していません。');
@@ -4064,17 +4367,80 @@
     }
   }
 
+  async function loadCatalogEntry(entry) {
+    hideSaveBar();
+    try {
+      els.statusBar.textContent = `⏳ 「${entry.title || entry.label}」を読み込み中…`;
+      const res = await fetch('./' + encodeURI(entry.file.replace(/^\.?\//, '')));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rawBuf = await res.arrayBuffer();
+      const parsed = parseMidiArrayBuffer(rawBuf);
+      els.fileNameDisplay.textContent = `🎵 ${entry.file.split('/').pop()}`;
+      const prefTrack = Number.isInteger(entry.trackIdx) ? entry.trackIdx : null;
+      loadMidiObject(parsed, entry.title || entry.label, prefTrack, false);
+      state.speedPercent = Number.isFinite(entry.defaultSpeed) ? entry.defaultSpeed : 100;
+      updateBpmReadout();
+      els.statusBar.textContent = entry.description
+        ? `🎵 「${entry.title || entry.label}」読込済（${entry.description}）`
+        : `🎵 「${entry.title || entry.label}」を読み込みました！「▶ 再生」でスタート！`;
+    } catch (err) {
+      if (EMBEDDED_MIDI_PRESETS[entry.id]) {
+        return loadEmbeddedMidi(entry.id);
+      }
+      els.statusBar.textContent = `⚠ カタログ曲の読み込みに失敗しました: ${err.message}`;
+    }
+  }
+
+  async function loadCatalogSongs() {
+    if (window.location.protocol === 'file:') return;
+    try {
+      const res = await fetch('./music/catalog.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const list = await res.json();
+      if (!Array.isArray(list)) return;
+      let added = 0;
+      const firstExisting = els.demoBtns.firstChild;
+      list.forEach((entry) => {
+        if (!entry || !entry.id || !entry.file) return;
+        state.catalogMap.set(entry.id, entry);
+        const already = els.demoBtns.querySelector(`[data-demo="${CSS.escape(entry.id)}"], [data-catalog-id="${CSS.escape(entry.id)}"]`);
+        if (!already) {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-amber btn-sm';
+          btn.dataset.catalogId = entry.id;
+          btn.textContent = entry.label || entry.title || entry.id;
+          els.demoBtns.insertBefore(btn, firstExisting);
+          added++;
+        }
+      });
+      if (els.catalogHint) {
+        els.catalogHint.textContent = added > 0
+          ? `catalog.json +${added}曲自動読込`
+          : 'music/catalog.json 連携中';
+      }
+    } catch (_) {
+      // Offline or catalog.json unavailable: built-in embedded presets remain fully usable
+    }
+  }
+
   function loadEmbeddedCarryOn() {
     return loadEmbeddedMidi('carryon');
   }
 
   els.demoBtns.addEventListener('click', (e) => {
+    const catBtn = e.target.closest('button[data-catalog-id]');
+    if (catBtn) {
+      const entry = state.catalogMap.get(catBtn.dataset.catalogId);
+      if (entry) loadCatalogEntry(entry);
+      return;
+    }
     const btn = e.target.closest('button[data-demo]');
     if (!btn) return;
     if (EMBEDDED_MIDI_PRESETS[btn.dataset.demo]) {
       loadEmbeddedMidi(btn.dataset.demo);
       return;
     }
+    hideSaveBar();
     const demo = buildDemoSong(btn.dataset.demo);
     els.fileNameDisplay.textContent = '📂 MIDIファイル (.mid) を選択 または ここにドロップ';
     loadMidiObject(demo, demo.title);
@@ -4213,6 +4579,8 @@
 
   buildKalimbaBoard();
   initTuneOrder();
+  renderMyLibrary();
+  loadCatalogSongs();
   loadEmbeddedCarryOn();
   requestAnimationFrame(mainAnimationLoop);
 })();

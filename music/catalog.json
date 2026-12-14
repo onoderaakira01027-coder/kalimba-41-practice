@@ -1,0 +1,29 @@
+[
+  {
+    "id": "onesummersday",
+    "label": "🐉 あの夏へ（千と千尋）",
+    "title": "🐉 あの夏へ（千と千尋の神隠し）",
+    "file": "music/Joe Hisaishi - One Summer's Day (41-Key Kalimba Edition).mid",
+    "trackIdx": 1,
+    "defaultSpeed": 100,
+    "description": "イントロ〜メインテーマ〜サビ 全210音・中段100%対応・BPM76"
+  },
+  {
+    "id": "alwayswithme",
+    "label": "🎐 いつも何度でも（千と千尋）",
+    "title": "🎐 いつも何度でも（千と千尋の神隠し）",
+    "file": "music/Youmi Kimura - Always With Me (41-Key Kalimba Edition).mid",
+    "trackIdx": 1,
+    "defaultSpeed": 90,
+    "description": "3拍子ワルツ伴奏付き・全153音・中段100%対応"
+  },
+  {
+    "id": "carryon",
+    "label": "🎸 Carry On My Wayward Son",
+    "title": "🎸 Carry On（41音カリンバ版）",
+    "file": "music/Kansas - Carry On My Wayward Son (41-Key Kalimba Edition).mid",
+    "trackIdx": 1,
+    "defaultSpeed": 80,
+    "description": "歌メロ＋ギターリフ＋間奏 全284音・F3〜F6 100%対応"
+  }
+]
