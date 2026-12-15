@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kalimba-41-practice-v3';
+const CACHE_NAME = 'kalimba-41-practice-v4';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -1,5 +1,14 @@
 [
   {
+    "id": "lemon",
+    "label": "🍋 Lemon（米津玄師）",
+    "title": "🍋 Lemon（米津玄師・41音カリンバ版）",
+    "file": "music/Kenshi Yonezu - Lemon (41-Key Kalimba Edition).mid",
+    "trackIdx": 1,
+    "defaultSpeed": 90,
+    "description": "イントロ〜1番A/Bメロ〜サビ〜ラスサビ 全373音・Key C(Am)中段97.9%＋上段♯(F#4/G#4)・BPM87"
+  },
+  {
     "id": "onesummersday",
     "label": "🐉 あの夏へ（千と千尋）",
     "title": "🐉 あの夏へ（千と千尋の神隠し）",
