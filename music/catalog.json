@@ -6,7 +6,7 @@
     "file": "music/Kenshi Yonezu - Lemon (41-Key Kalimba Edition).mid",
     "trackIdx": 1,
     "defaultSpeed": 90,
-    "description": "歌メロ専念版（イントロなし・1番A/Bメロ〜サビ・切り分けた果実〜）全256音・Key C(Am)中段97.3%＋上段♯(F#4/G#4)・BPM87"
+    "description": "歌メロ専念・1コーラス完結版 全231音・Key C(Am)中段97.8%＋上段♯(F#4/G#4)・BPM87"
   },
   {
     "id": "onesummersday",
@@ -23,8 +23,8 @@
     "title": "🎐 いつも何度でも（千と千尋の神隠し）",
     "file": "music/Youmi Kimura - Always With Me (41-Key Kalimba Edition).mid",
     "trackIdx": 1,
-    "defaultSpeed": 90,
-    "description": "3拍子ワルツ伴奏付き・全153音・中段100%対応"
+    "defaultSpeed": 100,
+    "description": "歌メロ専念版（竪琴伴奏除去）・全115音・中段100%対応・BPM120"
   },
   {
     "id": "carryon",
