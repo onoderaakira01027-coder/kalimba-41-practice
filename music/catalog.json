@@ -1,5 +1,23 @@
 [
   {
+    "id": "paprika",
+    "label": "🫑 パプリカ（米津玄師／Foorin）",
+    "title": "🫑 パプリカ（41音カリンバ版）",
+    "file": "music/Foorin - Paprika (41-Key Kalimba Edition).mid",
+    "trackIdx": 1,
+    "defaultSpeed": 100,
+    "description": "ピアノ楽譜完全準拠（1番〜サビ〜Cメロ〜ラスサビCoda）純メロディ全241音・41キー100%対応・BPM101"
+  },
+  {
+    "id": "ito",
+    "label": "🧵 糸（中島みゆき）",
+    "title": "🧵 糸（中島みゆき・41音カリンバ版）",
+    "file": "music/Miyuki Nakajima - Ito (41-Key Kalimba Edition).mid",
+    "trackIdx": 1,
+    "defaultSpeed": 100,
+    "description": "ピアノ楽譜完全準拠（1番〜サビ〜ラスサビ・タイ忠実再現）純メロディ全165音・41キー100%対応・BPM72"
+  },
+  {
     "id": "lemon",
     "label": "🍋 Lemon（米津玄師）",
     "title": "🍋 Lemon（米津玄師・41音カリンバ版）",

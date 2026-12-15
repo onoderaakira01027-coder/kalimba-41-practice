@@ -18,6 +18,8 @@ HTTPSで公開されているため、スマートフォン・PCどちらから�
 
 - `index.html`：アプリ本体（単一HTML・外部CDN不使用・PWA対応・マイ曲ライブラリ保存対応）
 - `music/catalog.json`：共有曲カタログ（`.mid` を `music/` に追加してここへ1行足すだけで `index.html` 編集なしに自動反映）
+- `music/Foorin - Paprika (41-Key Kalimba Edition).mid`：『パプリカ（米津玄師／Foorin）』Seeds 41キー専用編曲MIDI
+- `music/Miyuki Nakajima - Ito (41-Key Kalimba Edition).mid`：『糸（中島みゆき）』Seeds 41キー専用編曲MIDI
 - `music/Kenshi Yonezu - Lemon (41-Key Kalimba Edition).mid`：『Lemon（米津玄師）』Seeds 41キー専用編曲MIDI
 - `music/Joe Hisaishi - One Summer's Day (41-Key Kalimba Edition).mid`：『あの夏へ』Seeds 41キー専用編曲MIDI
 - `music/Youmi Kimura - Always With Me (41-Key Kalimba Edition).mid`：『いつも何度でも』Seeds 41キー専用編曲MIDI
