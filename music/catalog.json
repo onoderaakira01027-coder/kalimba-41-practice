@@ -1,5 +1,14 @@
 [
   {
+    "id": "castleinthemist",
+    "label": "🏰 Castle in the Mist（ICO）",
+    "title": "🏰 Castle in the Mist（霧の城・41音カリンバ版）",
+    "file": "music/Michiru Oshima - Castle in the Mist (41-Key Kalimba Edition).mid",
+    "trackIdx": 1,
+    "defaultSpeed": 100,
+    "description": "Ichigo'sマルチトラック原曲MIDI準拠（ニ短調-2移調で音域C4〜E6・中段96%）全152音・BPM160"
+  },
+  {
     "id": "paprika",
     "label": "🫑 パプリカ（米津玄師／Foorin）",
     "title": "🫑 パプリカ（41音カリンバ版）",
